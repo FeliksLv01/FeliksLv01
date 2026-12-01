@@ -1,0 +1,56 @@
+name: Update profile cards
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/update-profile-cards.yml
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: update-profile-cards
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: master
+
+      - name: Generate GitHub stats
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: stats
+          options: username=FeliksLv01&show_icons=true&theme=dark
+          path: profile/stats.svg
+          fail_on_error: 'true'
+
+      - name: Generate top languages
+        uses: stats-organization/github-readme-stats-action@e867442cca6115477f84d4b8c37dc6f340df6dbe # v2.1.1
+        with:
+          card: top-langs
+          options: username=FeliksLv01&layout=compact&langs_count=10
+          path: profile/top-langs.svg
+          fail_on_error: 'true'
+
+      - name: Save updated cards
+        run: |
+          test -s profile/stats.svg
+          test -s profile/top-langs.svg
+          git add -- profile/stats.svg profile/top-langs.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update profile cards'
+          git push origin HEAD:master
